@@ -1,0 +1,67 @@
+{
+  "heading": "Technical Skills",
+  "subheading": "Core technologies I use across frontend interfaces, backend APIs, persistent storage, developer tooling, and AI integration.",
+  "categories": [
+    {
+      "id": "frontend",
+      "name": "Frontend",
+      "duneNote": "UI & Frameworks",
+      "description": "Responsive layouts, reactive component architecture, and thoughtful motion pacing.",
+      "items": [
+        "React",
+        "Next.js",
+        "Vue.js",
+        "Nuxt.js",
+        "JavaScript",
+        "TypeScript",
+        "Tailwind CSS"
+      ]
+    },
+    {
+      "id": "backend",
+      "name": "Backend",
+      "duneNote": "Server & APIs",
+      "description": "Predictable service layers, clean domain boundaries, and reliable REST contracts.",
+      "items": [
+        "Node.js",
+        "Express.js",
+        "NestJS",
+        "REST APIs"
+      ]
+    },
+    {
+      "id": "databases",
+      "name": "Databases",
+      "duneNote": "Data & Storage",
+      "description": "Relational integrity and real-time document storage built for dependability.",
+      "items": [
+        "PostgreSQL",
+        "Firebase",
+        "MongoDB"
+      ]
+    },
+    {
+      "id": "tools",
+      "name": "Tools",
+      "duneNote": "Workflow & DevOps",
+      "description": "Daily instruments for version control, containerized environments, and API testing.",
+      "items": [
+        "Git",
+        "GitHub",
+        "Docker",
+        "Postman"
+      ]
+    },
+    {
+      "id": "ai",
+      "name": "AI",
+      "duneNote": "Applied Intelligence",
+      "description": "Production Gemini API workflows combining structured prompting with reliable UX.",
+      "items": [
+        "Gemini API",
+        "AI Integration",
+        "Prompt Engineering"
+      ]
+    }
+  ]
+}

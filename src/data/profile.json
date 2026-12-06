@@ -1,0 +1,25 @@
+{
+  "name": "Hasan Mohammed",
+  "role": "Software Developer",
+  "heroEyebrow": "Software Developer · Full-Stack & Interactive Web",
+  "heroTitleTop": "HASAN",
+  "heroTitleBottom": "Mohammed",
+  "heroSubtitle": "Building resilient full-stack web applications, responsive user interfaces, and applied AI tools with clarity and precision.",
+  "ctaLabel": "Explore About Me",
+  "photo": "/images/profile/hasan-portrait.jpg",
+  "photoAlt": "Portrait of Hasan Mohammed bathed in warm architectural sunlight",
+  "location": "Baghdad · Worldwide Remote",
+  "availability": "Available for product engineering & creative web collaborations",
+  "headline": "Software architecture built with clarity, depth, and lasting craft.",
+  "biography": [
+    "I am Hasan Mohammed, a Software Developer focused on crafting expressive frontend interfaces, dependable backend services, and intelligent web systems.",
+    "From typed TypeScript components to scalable APIs and database design, I transform complex product goals into fast, intuitive, and maintainable software."
+  ],
+  "focusAreas": [
+    "Full-Stack Engineering",
+    "Interactive Web Interfaces",
+    "API & Data Architecture",
+    "Applied Gemini AI"
+  ],
+  "editorialNote": "Great software disappears behind effortless speed, clean structure, and thoughtful detail."
+}

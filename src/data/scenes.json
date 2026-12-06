@@ -1,0 +1,68 @@
+[
+  {
+    "id": "arrakis",
+    "chapter": "01",
+    "roman": "I",
+    "title": "Introduction",
+    "subtitle": "Software Architecture & Web Craft",
+    "navLabel": "Home",
+    "image": "/images/dune/arrakis-horizon.jpg",
+    "imageAlt": "Sunlit desert horizon",
+    "transitionType": "solar-eclipse"
+  },
+  {
+    "id": "sanctuary",
+    "chapter": "02",
+    "roman": "II",
+    "title": "About Me",
+    "subtitle": "Biography & Focus",
+    "navLabel": "About",
+    "image": "/images/dune/brutalist-sanctuary.jpg",
+    "imageAlt": "Architectural sandstone interior",
+    "transitionType": "sandstorm"
+  },
+  {
+    "id": "sietch",
+    "chapter": "03",
+    "roman": "III",
+    "title": "Experience",
+    "subtitle": "Career Timeline",
+    "navLabel": "Experience",
+    "image": "/images/dune/sietch-archive.jpg",
+    "imageAlt": "Shadowed stone canyon horizon",
+    "transitionType": "monolith-iris"
+  },
+  {
+    "id": "ornithopter",
+    "chapter": "04",
+    "roman": "IV",
+    "title": "Projects",
+    "subtitle": "Selected Software Works",
+    "navLabel": "Projects",
+    "image": "/images/dune/ornithopter-sky.jpg",
+    "imageAlt": "Desert sky at golden hour",
+    "transitionType": "ornithopter-blades"
+  },
+  {
+    "id": "eclipse",
+    "chapter": "05",
+    "roman": "V",
+    "title": "Technical Skills",
+    "subtitle": "Stack & Capabilities",
+    "navLabel": "Skills",
+    "image": "/images/dune/eclipse-desert.jpg",
+    "imageAlt": "Wide desert basin beneath solar corona",
+    "transitionType": "wormsign-wave"
+  },
+  {
+    "id": "horizon",
+    "chapter": "06",
+    "roman": "VI",
+    "title": "Contact",
+    "subtitle": "Get In Touch",
+    "navLabel": "Contact",
+    "image": "/images/dune/eclipse-desert.jpg",
+    "imageAlt": "Quiet desert horizon at dusk",
+    "transitionType": "solar-eclipse"
+  }
+]

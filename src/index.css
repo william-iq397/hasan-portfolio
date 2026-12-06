@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --color-basalt: #0A0807;
+  --color-sandstone: #1C1714;
+  --color-bone: #EAE0D0;
+  --color-spice: #D99B4E;
+  --color-fremen: #4B9CD3;
+  --color-ember: #8C3B2B;
+
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #0A0807;
+    color: #EAE0D0;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* 65mm IMAX desert film grain */
+.film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+}
+
+/* Organic radial soft mask so imagery blends without rectangular edges */
+.soft-vignette-mask {
+  -webkit-mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 52%, transparent 100%);
+  mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 52%, transparent 100%);
+}
+
+@keyframes slowOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.dune-orbit-spin {
+  animation: slowOrbitSpin 22s linear infinite;
+}
+
+.dune-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.dune-scroll::-webkit-scrollbar-track {
+  background: rgba(10, 8, 7, 0.8);
+}
+
+.dune-scroll::-webkit-scrollbar-thumb {
+  background: rgba(217, 155, 78, 0.45);
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dune-orbit-spin {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

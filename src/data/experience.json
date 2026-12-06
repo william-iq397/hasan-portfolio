@@ -1,0 +1,57 @@
+{
+  "eyebrow": "Career History · 2021 — Present",
+  "routeTitle": "Professional Experience",
+  "stops": [
+    {
+      "id": "chronicle-1",
+      "mark": "I",
+      "accentColor": "#D99B4E",
+      "chapterLabel": "Role 01 · Foundations",
+      "discipline": "Frontend Development",
+      "company": "Crescent Digital Studio",
+      "position": "Frontend Developer",
+      "period": "2021 — 2022",
+      "summary": "Built responsive web interfaces and reusable component libraries with strict attention to typographic balance, interaction rhythm, and accessibility.",
+      "highlights": [
+        "Translated bespoke design layouts into accessible React and Vue.js applications.",
+        "Optimized asset loading and modular CSS architecture for fast mobile rendering.",
+        "Partnered closely with designers on spatial proportions and smooth animations."
+      ],
+      "technologies": ["React", "Vue.js", "JavaScript", "Tailwind CSS", "Git"]
+    },
+    {
+      "id": "chronicle-2",
+      "mark": "II",
+      "accentColor": "#8C3B2B",
+      "chapterLabel": "Role 02 · Systems",
+      "discipline": "Full-Stack Engineering",
+      "company": "Northstar Cloud Systems",
+      "position": "Full-Stack Software Developer",
+      "period": "2022 — 2024",
+      "summary": "Architected multi-tenant web platforms, structured RESTful APIs, and persistent relational databases supporting operational analytics at scale.",
+      "highlights": [
+        "Engineered typed Next.js and Nuxt.js interfaces backed by Express.js and NestJS services.",
+        "Modeled relational and document schemas across PostgreSQL and MongoDB.",
+        "Standardized containerized builds and CI workflows using Docker and GitHub."
+      ],
+      "technologies": ["Next.js", "Nuxt.js", "TypeScript", "Node.js", "NestJS", "PostgreSQL", "Docker"]
+    },
+    {
+      "id": "chronicle-3",
+      "mark": "III",
+      "accentColor": "#4B9CD3",
+      "chapterLabel": "Role 03 · Applied AI",
+      "discipline": "AI & Bespoke Systems",
+      "company": "Independent & Contract Practice",
+      "position": "Senior Software Developer",
+      "period": "2024 — Present",
+      "summary": "Collaborating with founders and product teams to launch AI-native web products, interactive experiences, and resilient full-stack architectures.",
+      "highlights": [
+        "Integrated Gemini API pipelines with calibrated prompt engineering and streaming UI.",
+        "Delivered low-latency Firebase and MongoDB applications with strict security boundaries.",
+        "Guided products from architecture blueprint through polished production launch."
+      ],
+      "technologies": ["React", "TypeScript", "Express.js", "Firebase", "MongoDB", "Gemini API", "Postman"]
+    }
+  ]
+}

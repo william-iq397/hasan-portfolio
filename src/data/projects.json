@@ -1,0 +1,66 @@
+{
+  "heading": "Selected Projects",
+  "subheading": "Four full-stack and AI applications. Hover or click any project below to preview and open its full case study.",
+  "items": [
+    {
+      "id": "meridian-atlas",
+      "code": "WORK 01",
+      "title": "Meridian Telemetry Atlas",
+      "tagline": "Real-time transit & environmental vector observatory",
+      "year": "2025",
+      "category": "Full-Stack Web App",
+      "description": "An atmospheric urban telemetry workbench mapping live corridor flow, micro-climate shifts, and route advisories across dense metropolitan networks.",
+      "architectureNote": "Built with Next.js, TypeScript, WebSocket streaming, and PostgreSQL spatial indexing for sub-100ms route lookups.",
+      "technologies": ["Next.js", "TypeScript", "Tailwind CSS", "Node.js", "PostgreSQL"],
+      "screenshot": "/images/projects/project-nocturne.jpg",
+      "screenshotAlt": "Meridian Telemetry Atlas frameless monitor resting on honed basalt stone",
+      "githubUrl": "https://github.com/hasanmohammed-dev/meridian-atlas",
+      "liveUrl": "https://meridian-atlas.example.com"
+    },
+    {
+      "id": "aurelia-ledger",
+      "code": "WORK 02",
+      "title": "Aurelia Treasury Ledger",
+      "tagline": "Multi-currency studio invoicing and reconciliation engine",
+      "year": "2024",
+      "category": "Backend & SaaS Platform",
+      "description": "A composed financial workspace empowering independent product studios to issue localized retainers, track multi-currency settlements, and export audit-ready ledgers.",
+      "architectureNote": "Modular NestJS services with idempotent webhook processing, PostgreSQL row-level isolation, and Dockerized worker queues.",
+      "technologies": ["React", "NestJS", "PostgreSQL", "Docker", "REST APIs"],
+      "screenshot": "/images/projects/project-mercer.jpg",
+      "screenshotAlt": "Aurelia Treasury Ledger matte-black laptop resting on smoked oak and travertine plinth",
+      "githubUrl": "https://github.com/hasanmohammed-dev/aurelia-ledger",
+      "liveUrl": "https://aurelia-ledger.example.com"
+    },
+    {
+      "id": "folio-ai-desk",
+      "code": "WORK 03",
+      "title": "Folio AI Research Desk",
+      "tagline": "Editorial synthesis and structured specification assistant",
+      "year": "2025",
+      "category": "AI Integration",
+      "description": "A focused research workbench powered by the Gemini API to distill dense technical specifications, extract release timelines, and compose executive briefs.",
+      "architectureNote": "Nuxt.js and Vue.js client paired with an Express.js streaming gateway, strict schema validation, and calibrated prompt templates.",
+      "technologies": ["Nuxt.js", "Vue.js", "Express.js", "Gemini API", "Prompt Engineering"],
+      "screenshot": "/images/projects/project-broadsheet.jpg",
+      "screenshotAlt": "Folio AI Research Desk floating ultra-wide monitor in dark architectural studio",
+      "githubUrl": "https://github.com/hasanmohammed-dev/folio-ai-desk",
+      "liveUrl": "https://folio-ai-desk.example.com"
+    },
+    {
+      "id": "monolith-notes",
+      "code": "WORK 04",
+      "title": "Monolith Field Notes",
+      "tagline": "Offline-first collaborative engineering notebook",
+      "year": "2024",
+      "category": "Real-Time Collaboration",
+      "description": "A quiet engineering journal built for instant team synchronization, Markdown architecture decision records, and frictionless keyboard-first navigation.",
+      "architectureNote": "Engineered with React, TypeScript, Firebase real-time listeners, and MongoDB archival snapshots.",
+      "technologies": ["React", "TypeScript", "Firebase", "MongoDB", "Tailwind CSS"],
+      "screenshot": "/images/projects/project-gramercy.jpg",
+      "screenshotAlt": "Monolith Field Notes dark aluminum tablet and matte notebook on limestone",
+      "githubUrl": "https://github.com/hasanmohammed-dev/monolith-notes",
+      "liveUrl": "https://monolith-notes.example.com"
+    }
+  ]
+}

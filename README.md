@@ -1,11 +1,32 @@
-<div align="center">
+# Hasan Mohammed — Dune Cinematic Portfolio
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Interactive single-page developer portfolio for **Hasan Mohammed**, set inside the cinematic world of **Dune** with continuous scroll backdrop transitions, six click-triggered Dune transitions, borderless editorial typography (`Cinzel`, `Plus Jakarta Sans`, `JetBrains Mono`), and local 65mm-style desert & architectural imagery.
 
-  <h1>Built with AI Studio</h2>
+## Updating Content (JSON)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+Edit any file inside `src/data/` without modifying React components:
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- `src/data/profile.json` — Name, role, prologue display headline, portrait path, location, biography, and editorial focus areas.
+- `src/data/experience.json` — Mentat chronology milestones rendered along the interactive trajectory track.
+- `src/data/projects.json` — Selected Works (`code`, `title`, `tagline`, `description`, `architectureNote`, `technologies`, `screenshot`, `githubUrl`, `liveUrl`).
+- `src/data/skills.json` — Organized engineering capabilities (`Frontend`, `Backend`, `Databases`, `Tools`, `AI`).
+- `src/data/contact.json` — Contact details (`email`, `phone`, `githubUrl`, `linkedinUrl`, `cvFilename`).
+- `src/data/scenes.json` — Chapter sequence, Roman numeral index, unique click-transition kinds, and desert/brutalist backdrop image paths.
 
-</div>
+## Replacing Images
+
+All local images live inside `public/images/`:
+
+- `public/images/dune/` — Full-bleed Arrakis, Arrakeen Brutalist Sanctuary, Sietch Archive, Ornithopter Sky, and Eclipse Basin vistas
+- `public/images/profile/` — Portrait photography
+- `public/images/projects/` — High-resolution project showcase imagery
+
+To add or replace a project image, drop the file into `public/images/projects/` and update `screenshot` in `src/data/projects.json`.
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+npm run build
+```
