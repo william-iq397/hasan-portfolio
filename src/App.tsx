@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import scenesRaw from './data/scenes.json';
 import profileRaw from './data/profile.json';
 import experienceRaw from './data/experience.json';
@@ -31,8 +29,6 @@ import { ExhibitionsSection } from './components/chapters/ExhibitionsSection';
 import { CapabilitiesSection } from './components/chapters/CapabilitiesSection';
 import { CommissionSection } from './components/chapters/CommissionSection';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const scenes = scenesRaw as SceneConfig[];
 const profile = profileRaw as ProfileData;
 const experience = experienceRaw as ExperienceData;
@@ -43,7 +39,6 @@ const contact = contactRaw as ContactData;
 export default function App() {
   const reducedMotion = useReducedMotion();
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
-  const [pointerViewport, setPointerViewport] = useState({ x: 50, y: 50 });
 
   const [clickTransition, setClickTransition] = useState<{
     active: boolean;
@@ -61,71 +56,71 @@ export default function App() {
   const stageRef = useRef<DuneDesertStageHandle>(null);
   const scrollProgressRef = useRef(0);
   const pointerOffsetRef = useRef({ x: 0, y: 0 });
+  const maxScrollRef = useRef(1);
 
-  // Pointer tracking for subtle 3D camera sway and warm cursor spice aura
+  // Zero-re-render pointer tracking directly into mutable ref for 3D camera sway
   useEffect(() => {
     if (reducedMotion) return;
-    let raf = 0;
     const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
-      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      pointerOffsetRef.current = { x: nx, y: ny };
-
-      const vx = (e.clientX / window.innerWidth) * 100;
-      const vy = (e.clientY / window.innerHeight) * 100;
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        setPointerViewport({ x: vx, y: vy });
-      });
+      pointerOffsetRef.current.x = (e.clientX / window.innerWidth - 0.5) * 2;
+      pointerOffsetRef.current.y = (e.clientY / window.innerHeight - 0.5) * 2;
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', handlePointerMove);
-    };
+    return () => window.removeEventListener('pointermove', handlePointerMove);
   }, [reducedMotion]);
 
-  // Continuous normalized scroll progress + active chapter sync
+  // Lightweight scroll progress & IntersectionObserver active section tracking
   useEffect(() => {
     const mainEl = mainRef.current;
     if (!mainEl) return;
 
-    const updateScroll = () => {
-      const maxScroll = Math.max(
+    const recalcBounds = () => {
+      maxScrollRef.current = Math.max(
         1,
         document.documentElement.scrollHeight - window.innerHeight
       );
-      scrollProgressRef.current = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-    };
-    updateScroll();
-    window.addEventListener('scroll', updateScroll, { passive: true });
-    window.addEventListener('resize', updateScroll, { passive: true });
-
-    const ctx = gsap.context(() => {
-      const sectionNodes = Array.from(
-        mainEl.querySelectorAll<HTMLElement>('[data-chapter-index]')
+      scrollProgressRef.current = Math.min(
+        1,
+        Math.max(0, window.scrollY / maxScrollRef.current)
       );
+    };
 
-      sectionNodes.forEach((section, idx) => {
-        ScrollTrigger.create({
-          trigger: section,
-          start: 'top 55%',
-          end: 'bottom 55%',
-          onEnter: () => setActiveSceneIndex(idx),
-          onEnterBack: () => setActiveSceneIndex(idx),
-        });
-      });
-    }, mainRef);
+    const handleScroll = () => {
+      scrollProgressRef.current = Math.min(
+        1,
+        Math.max(0, window.scrollY / maxScrollRef.current)
+      );
+    };
+
+    recalcBounds();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', recalcBounds, { passive: true });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const idxAttr = entry.target.getAttribute('data-chapter-index');
+            if (idxAttr !== null) {
+              setActiveSceneIndex(Number(idxAttr));
+            }
+          }
+        }
+      },
+      { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
+    );
+
+    const sectionNodes = mainEl.querySelectorAll<HTMLElement>('[data-chapter-index]');
+    sectionNodes.forEach((node) => observer.observe(node));
 
     return () => {
-      window.removeEventListener('scroll', updateScroll);
-      window.removeEventListener('resize', updateScroll);
-      ctx.revert();
+      observer.disconnect();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', recalcBounds);
     };
   }, []);
 
-  // Click-triggered real 3D camera orbit flight around the desert
   const triggerClickChapter = useCallback(
     (id: ChapterId) => {
       if (clickTransition.active) return;
@@ -144,13 +139,13 @@ export default function App() {
         const targetEl = document.getElementById(id);
         if (targetEl) {
           targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-          const maxScroll = Math.max(
+          maxScrollRef.current = Math.max(
             1,
             document.documentElement.scrollHeight - window.innerHeight
           );
           scrollProgressRef.current = Math.min(
             1,
-            Math.max(0, window.scrollY / maxScroll)
+            Math.max(0, window.scrollY / maxScrollRef.current)
           );
         }
         setActiveSceneIndex(targetIndex);
@@ -196,7 +191,6 @@ export default function App() {
         scenes={scenes}
         scrollProgressRef={scrollProgressRef}
         pointerOffsetRef={pointerOffsetRef}
-        pointerViewport={pointerViewport}
         activeSceneIndex={activeSceneIndex}
         reducedMotion={reducedMotion}
       />
@@ -217,7 +211,6 @@ export default function App() {
         reducedMotion={reducedMotion}
       />
 
-      {/* During active 3D desert camera flight, fade copy cleanly out so user has a full unobstructed movie view of Arrakis */}
       <main
         id="main-content"
         className={`relative z-10 transition-all duration-500 ease-out ${

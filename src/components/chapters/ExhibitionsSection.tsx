@@ -207,7 +207,7 @@ export function ExhibitionsSection({
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-6 bg-[radial-gradient(ellipse_at_center,rgba(217,155,78,0.22),transparent_70%)] blur-2xl"
+                  className="pointer-events-none absolute -inset-6 bg-[radial-gradient(ellipse_at_center,rgba(217,155,78,0.18),transparent_68%)]"
                 />
 
                 <div className="soft-vignette-mask relative aspect-[16/9] w-full overflow-hidden">

@@ -23,7 +23,6 @@ interface DuneDesertWorldStageProps {
   scenes: SceneConfig[];
   scrollProgressRef: React.MutableRefObject<number>;
   pointerOffsetRef: React.MutableRefObject<{ x: number; y: number }>;
-  pointerViewport: { x: number; y: number };
   activeSceneIndex: number;
   reducedMotion: boolean;
 }
@@ -136,7 +135,6 @@ const CHAPTER_POSES: ChapterCameraPose[] = [
   },
 ];
 
-// Analytical JS mirror of the GLSL heightfield so rock formations sit flush in dunes
 function fract(x: number): number {
   return x - Math.floor(x);
 }
@@ -156,34 +154,67 @@ function noise2(x: number, z: number): number {
   const d = hash2(ix + 1, iz + 1);
   return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
 }
-function sampleDuneHeight(x: number, z: number): number {
+function sampleDuneWithCrest(x: number, z: number): { h: number; crest: number } {
   const w1 = noise2(x * 0.018, z * 0.018) * 18.0;
   const phase1 = x * 0.055 + z * 0.025 + Math.sin(z * 0.032) * 1.4;
-  const ridge1 = Math.pow(1.0 - Math.abs(Math.sin(phase1)), 1.45) * 9.5;
+  const r1 = Math.pow(1.0 - Math.abs(Math.sin(phase1)), 1.45);
   const phase2 = x * 0.028 - z * 0.048 + Math.cos(x * 0.025) * 1.1;
-  const ridge2 = Math.pow(1.0 - Math.abs(Math.sin(phase2)), 1.3) * 6.2;
+  const r2 = Math.pow(1.0 - Math.abs(Math.sin(phase2)), 1.3);
   const fine = noise2(x * 0.075, z * 0.075) * 2.1;
   const dx = x - 38;
   const dz = z + 20;
   const valley = Math.exp(-(dx * dx + dz * dz) / 950) * -4.2;
-  return w1 + ridge1 + ridge2 + fine + valley - 12.0;
+  const crest = Math.min(1, Math.max(0, r1 * 0.65 + r2 * 0.35));
+  return { h: w1 + r1 * 9.5 + r2 * 6.2 + fine + valley - 12.0, crest };
+}
+function sampleDuneHeight(x: number, z: number): number {
+  return sampleDuneWithCrest(x, z).h;
 }
 
-// Sculpted weathered sandstone mesa / rock spire geometry (replaces primitive boxes)
+// Bake dune terrain heights, analytical normals, and crests ONCE on mount
+// so per-frame vertex shaders do zero noise math.
+function createBakedDuneTerrainGeometry(): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(460, 460, 144, 144);
+  geo.rotateX(-Math.PI / 2);
+
+  const posAttr = geo.attributes.position;
+  const normalAttr = geo.attributes.normal;
+  const count = posAttr.count;
+  const crests = new Float32Array(count);
+  const eps = 0.7;
+
+  for (let i = 0; i < count; i++) {
+    const x = posAttr.getX(i);
+    const z = posAttr.getZ(i);
+    const { h, crest } = sampleDuneWithCrest(x, z);
+    posAttr.setY(i, h);
+    crests[i] = crest;
+
+    const hL = sampleDuneHeight(x - eps, z);
+    const hR = sampleDuneHeight(x + eps, z);
+    const hD = sampleDuneHeight(x, z - eps);
+    const hU = sampleDuneHeight(x, z + eps);
+
+    const nx = hL - hR;
+    const ny = 2.0 * eps;
+    const nz = hD - hU;
+    const invLen = 1.0 / Math.hypot(nx, ny, nz);
+    normalAttr.setXYZ(i, nx * invLen, ny * invLen, nz * invLen);
+  }
+
+  geo.setAttribute('aCrest', new THREE.BufferAttribute(crests, 1));
+  posAttr.needsUpdate = true;
+  normalAttr.needsUpdate = true;
+  return geo;
+}
+
 function createSandstoneRockGeometry(
   topRadius: number,
   bottomRadius: number,
   height: number,
   seed: number
 ): THREE.BufferGeometry {
-  const geo = new THREE.CylinderGeometry(
-    topRadius,
-    bottomRadius,
-    height,
-    28,
-    20,
-    false
-  );
+  const geo = new THREE.CylinderGeometry(topRadius, bottomRadius, height, 22, 14, false);
   const posAttr = geo.attributes.position;
   for (let i = 0; i < posAttr.count; i++) {
     const x = posAttr.getX(i);
@@ -192,16 +223,15 @@ function createSandstoneRockGeometry(
     const angle = Math.atan2(z, x);
     const yNorm = (y + height * 0.5) / height;
 
-    // Sedimentary rock strata ledges + rugged natural crag ridges
     const strata = Math.sin(y * 1.15 + seed) * 0.14;
-    const flutes = Math.sin(angle * 5.0 + seed * 2.1) * 0.18 +
+    const flutes =
+      Math.sin(angle * 5.0 + seed * 2.1) * 0.18 +
       Math.cos(angle * 9.0 - y * 0.22 + seed) * 0.09;
     const taperBias = 1.0 - yNorm * 0.18;
     const scale = Math.max(0.45, (1.0 + strata + flutes) * taperBias);
 
     posAttr.setX(i, x * scale);
     posAttr.setZ(i, z * scale);
-    // Subtle jagged ridge top
     if (yNorm > 0.92) {
       posAttr.setY(i, y + Math.sin(angle * 3.0 + seed) * 1.4);
     }
@@ -229,52 +259,42 @@ function createRealisticBird(
   const root = new THREE.Group();
   root.scale.setScalar(scale);
 
-  // Sleek aerodynamic avian torso
-  const bodyGeo = new THREE.SphereGeometry(0.3, 16, 12);
+  const bodyGeo = new THREE.SphereGeometry(0.3, 12, 10);
   bodyGeo.scale(0.82, 0.72, 2.45);
   disposableGeos.push(bodyGeo);
-  const body = new THREE.Mesh(bodyGeo, bodyMat);
-  root.add(body);
+  root.add(new THREE.Mesh(bodyGeo, bodyMat));
 
-  // Neck + sculpted raptor head
-  const headGeo = new THREE.SphereGeometry(0.155, 14, 10);
+  const headGeo = new THREE.SphereGeometry(0.155, 10, 8);
   headGeo.scale(0.88, 0.92, 1.35);
   disposableGeos.push(headGeo);
   const head = new THREE.Mesh(headGeo, bodyMat);
   head.position.set(0, 0.09, 0.76);
   root.add(head);
 
-  // Curved falcon beak
-  const beakGeo = new THREE.ConeGeometry(0.052, 0.24, 8);
+  const beakGeo = new THREE.ConeGeometry(0.052, 0.24, 6);
   beakGeo.rotateX(Math.PI * 0.56);
   disposableGeos.push(beakGeo);
   const beak = new THREE.Mesh(beakGeo, beakMat);
   beak.position.set(0, 0.04, 0.98);
   root.add(beak);
 
-  // Fanned feathered tail
   const tailShape = new THREE.Shape();
   tailShape.moveTo(0, 0);
   tailShape.lineTo(-0.36, -0.82);
   tailShape.quadraticCurveTo(0, -0.96, 0.36, -0.82);
   tailShape.closePath();
-  const tailGeo = new THREE.ExtrudeGeometry(tailShape, {
-    depth: 0.025,
-    bevelEnabled: false,
-  });
+  const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.025, bevelEnabled: false });
   tailGeo.rotateX(Math.PI / 2);
   disposableGeos.push(tailGeo);
   const tail = new THREE.Mesh(tailGeo, wingMat);
   tail.position.set(0, 0.03, -0.62);
   root.add(tail);
 
-  // Sculpted curved inner wing + swept primary-feathered outer pinion
   const makeInnerWingGeo = (side: 1 | -1) => {
     const s = new THREE.Shape();
     s.moveTo(0, 0.24);
     s.quadraticCurveTo(side * 0.65, 0.38, side * 1.32, 0.2);
     s.lineTo(side * 1.32, -0.28);
-    // Subtle scalloped secondary feathers along trailing edge
     s.quadraticCurveTo(side * 0.85, -0.34, side * 0.45, -0.26);
     s.quadraticCurveTo(side * 0.2, -0.22, 0, -0.24);
     s.closePath();
@@ -287,9 +307,7 @@ function createRealisticBird(
   const makeOuterWingGeo = (side: 1 | -1) => {
     const s = new THREE.Shape();
     s.moveTo(0, 0.2);
-    // Swept falcon leading edge
     s.quadraticCurveTo(side * 0.78, 0.14, side * 1.38, -0.26);
-    // Stepped primary feather tips
     s.lineTo(side * 1.18, -0.36);
     s.lineTo(side * 0.95, -0.31);
     s.lineTo(side * 0.72, -0.38);
@@ -323,59 +341,19 @@ function createRealisticBird(
   return { root, leftInner, leftOuter, rightInner, rightOuter, tail };
 }
 
+// Fast pass-through vertex shader using pre-baked positions, normals, and crests
 const TERRAIN_VERTEX = `
-  uniform float uTime;
+  attribute float aCrest;
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
 
-  float hash21(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-
-  float noise2(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash21(i);
-    float b = hash21(i + vec2(1.0, 0.0));
-    float c = hash21(i + vec2(0.0, 1.0));
-    float d = hash21(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-  }
-
-  float duneHeight(vec2 p, out float crestOut) {
-    float w1 = noise2(p * 0.018) * 18.0;
-    float phase1 = p.x * 0.055 + p.y * 0.025 + sin(p.y * 0.032) * 1.4;
-    float r1 = pow(1.0 - abs(sin(phase1)), 1.45);
-    float phase2 = p.x * 0.028 - p.y * 0.048 + cos(p.x * 0.025) * 1.1;
-    float r2 = pow(1.0 - abs(sin(phase2)), 1.3);
-    float fine = noise2(p * 0.075) * 2.1;
-    vec2 d = p - vec2(38.0, -20.0);
-    float valley = exp(-dot(d, d) / 950.0) * -4.2;
-    crestOut = clamp(r1 * 0.65 + r2 * 0.35, 0.0, 1.0);
-    return w1 + r1 * 9.5 + r2 * 6.2 + fine + valley - 12.0;
-  }
-
   void main() {
-    vec4 worldBase = modelMatrix * vec4(position, 1.0);
-    vec2 p = worldBase.xz;
-    float crest = 0.0;
-    float h = duneHeight(p, crest);
-
-    float eps = 0.55;
-    float cTmp = 0.0;
-    float hL = duneHeight(p - vec2(eps, 0.0), cTmp);
-    float hR = duneHeight(p + vec2(eps, 0.0), cTmp);
-    float hD = duneHeight(p - vec2(0.0, eps), cTmp);
-    float hU = duneHeight(p + vec2(0.0, eps), cTmp);
-
-    vec3 displaced = vec3(worldBase.x, h, worldBase.z);
-    vWorldPos = displaced;
-    vNormal = normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
-    vCrest = crest;
-
-    gl_Position = projectionMatrix * viewMatrix * vec4(displaced, 1.0);
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vNormal = normal;
+    vCrest = aCrest;
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
@@ -391,10 +369,6 @@ const TERRAIN_FRAGMENT = `
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying float vCrest;
-
-  float hash21(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-  }
 
   void main() {
     vec3 N = normalize(vNormal);
@@ -417,12 +391,6 @@ const TERRAIN_FRAGMENT = `
     sandBase += uSunColor * (vCrest * 0.25 * diff + fresnel * (0.14 + sunRim * 0.36));
     sandBase += uSunColor * (rippleWave * 0.035 * flatMask * diff);
 
-    vec2 cell = floor(vWorldPos.xz * 4.5);
-    float spark = hash21(cell);
-    float glintMask = step(0.9968, spark) * (0.35 + 0.65 * (1.0 - diff));
-    float twinkle = 0.5 + 0.5 * sin(uTime * 2.2 + spark * 60.0);
-    sandBase += vec3(0.95, 0.78, 0.48) * glintMask * twinkle * 0.45;
-
     float dist = length(cameraPosition - vWorldPos);
     float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.48));
     vec3 fogTint = mix(uHorizonColor, uSunColor, pow(max(dot(-V, L), 0.0), 4.0) * 0.45);
@@ -432,7 +400,6 @@ const TERRAIN_FRAGMENT = `
   }
 `;
 
-// Sculpted Sandstone Mesa & Cliff Shader (matches sunlit strata & desert fog — no flat black boxes)
 const ROCK_VERTEX = `
   varying vec3 vWorldPos;
   varying vec3 vWorldNormal;
@@ -460,7 +427,6 @@ const ROCK_FRAGMENT = `
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
 
-    // Warm layered desert sandstone strata
     float strata = sin(vWorldPos.y * 1.45 + vWorldPos.x * 0.25) * 0.5 + 0.5;
     vec3 sandstoneWarm = mix(vec3(0.42, 0.24, 0.14), vec3(0.68, 0.42, 0.24), strata);
     vec3 sandstoneDark = mix(uShadowColor, vec3(0.18, 0.12, 0.09), 0.55);
@@ -469,11 +435,9 @@ const ROCK_FRAGMENT = `
     float diff = smoothstep(-0.25, 0.85, ndotl);
     vec3 col = mix(sandstoneDark, sandstoneWarm, diff);
 
-    // Sunlit golden rim light along cliff ridges
     float rim = pow(1.0 - max(dot(N, V), 0.0), 2.8);
     col += uSunColor * rim * (0.28 + 0.35 * max(ndotl, 0.0));
 
-    // Match desert terrain atmospheric fog seamlessly
     float dist = length(cameraPosition - vWorldPos);
     float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 1.48));
     vec3 fogTint = mix(uHorizonColor, uSunColor, pow(max(dot(-V, L), 0.0), 4.0) * 0.45);
@@ -548,12 +512,10 @@ const ECLIPSE_FRAGMENT = `
     float d = length(uv);
     float angle = atan(uv.y, uv.x);
 
-    // Radiant solar corona & subtle sunbeam rays
     float rays = 0.88 + 0.12 * sin(angle * 8.0 + uTime * 0.4) * cos(angle * 5.0 - uTime * 0.25);
     float corona = (exp(-d * 3.2) * 0.85 + exp(-abs(d - 0.32) * 20.0) * 0.85) * rays;
     vec3 col = uSunColor * corona;
 
-    // Bright solar core when un-eclipsed, dark planetary disc when eclipsed
     float core = smoothstep(0.34, 0.2, d) * (1.0 - uEclipseAmount * 0.92);
     col += mix(uSunColor, vec3(1.0, 0.97, 0.9), 0.55) * core * 1.65;
 
@@ -567,49 +529,6 @@ const ECLIPSE_FRAGMENT = `
   }
 `;
 
-const DUST_VERTEX = `
-  uniform float uTime;
-  uniform float uWindBoost;
-  attribute float aScale;
-  attribute float aSeed;
-  varying float vSeed;
-  varying float vAlpha;
-
-  void main() {
-    vSeed = aSeed;
-    vec3 p = position;
-    float speed = (4.0 + aSeed * 4.5) * (1.0 + uWindBoost);
-    p.x = mod(p.x + uTime * speed + 130.0, 260.0) - 130.0;
-    p.z = mod(p.z + uTime * speed * 0.35 + 130.0, 260.0) - 130.0;
-    p.y += sin(uTime * 1.1 + aSeed * 18.0) * 1.3;
-
-    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-    float dist = -mvPos.z;
-    vAlpha = smoothstep(180.0, 30.0, dist) * smoothstep(2.0, 10.0, dist);
-    gl_PointSize = clamp(aScale * (205.0 / max(dist, 1.0)), 1.2, 11.0);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-const DUST_FRAGMENT = `
-  varying float vSeed;
-  varying float vAlpha;
-
-  void main() {
-    vec2 c = gl_PointCoord - 0.5;
-    float r = length(c);
-    if (r > 0.5) discard;
-    float soft = smoothstep(0.5, 0.08, r);
-
-    vec3 sandGold = vec3(0.85, 0.61, 0.31);
-    vec3 skyBlue = vec3(0.29, 0.61, 0.83);
-    vec3 dustBone = vec3(0.92, 0.88, 0.82);
-
-    vec3 col = vSeed > 0.9 ? skyBlue : mix(sandGold, dustBone, vSeed * 0.5);
-    gl_FragColor = vec4(col, soft * vAlpha * (0.34 + vSeed * 0.32));
-  }
-`;
-
 export const DuneDesertWorldStage = forwardRef<
   DuneDesertStageHandle,
   DuneDesertWorldStageProps
@@ -618,7 +537,6 @@ export const DuneDesertWorldStage = forwardRef<
     scenes,
     scrollProgressRef,
     pointerOffsetRef,
-    pointerViewport,
     activeSceneIndex,
     reducedMotion,
   },
@@ -644,7 +562,7 @@ export const DuneDesertWorldStage = forwardRef<
   }>({
     active: false,
     startTime: 0,
-    duration: 1.75,
+    duration: 1.65,
     startPos: CHAPTER_POSES[0].pos.clone(),
     startLook: CHAPTER_POSES[0].lookAt.clone(),
     midPos: CHAPTER_POSES[0].pos.clone(),
@@ -703,7 +621,7 @@ export const DuneDesertWorldStage = forwardRef<
         flightRef.current = {
           active: true,
           startTime: currentCamStateRef.current.clockTime,
-          duration: reducedMotion ? 0.25 : 1.75,
+          duration: reducedMotion ? 0.25 : 1.65,
           startPos: currPos,
           startLook: currLook,
           midPos,
@@ -720,7 +638,7 @@ export const DuneDesertWorldStage = forwardRef<
         visionRef.current.active = true;
         window.setTimeout(() => {
           onMidpoint?.();
-        }, reducedMotion ? 80 : 380);
+        }, reducedMotion ? 80 : 340);
       },
       returnFromVision: () => {
         visionRef.current.active = false;
@@ -742,13 +660,15 @@ export const DuneDesertWorldStage = forwardRef<
         antialias: true,
         powerPreference: 'high-performance',
         alpha: false,
+        stencil: false,
       });
     } catch {
       setWebglFailed(true);
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Cap pixel ratio at 1.35 to keep fill-rate light and frame pacing silky smooth on Retina/4K
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -774,7 +694,7 @@ export const DuneDesertWorldStage = forwardRef<
       uNightFactor: { value: CHAPTER_POSES[0].nightFactor },
       uTime: { value: 0 },
     };
-    const skyGeo = new THREE.SphereGeometry(360, 48, 32);
+    const skyGeo = new THREE.SphereGeometry(360, 32, 20);
     const skyMat = new THREE.ShaderMaterial({
       uniforms: skyUniforms,
       vertexShader: SKY_VERTEX,
@@ -803,7 +723,7 @@ export const DuneDesertWorldStage = forwardRef<
     const eclipseMesh = new THREE.Mesh(eclipseGeo, eclipseMat);
     scene.add(eclipseMesh);
 
-    const moonCoreGeo = new THREE.CircleGeometry(15.5, 48);
+    const moonCoreGeo = new THREE.CircleGeometry(15.5, 36);
     const moonCoreMat = new THREE.MeshBasicMaterial({
       color: 0x070609,
       transparent: true,
@@ -813,7 +733,7 @@ export const DuneDesertWorldStage = forwardRef<
     const moonCoreMesh = new THREE.Mesh(moonCoreGeo, moonCoreMat);
     scene.add(moonCoreMesh);
 
-    // 3. Infinite Wind-Carved Dune Terrain
+    // 3. Pre-baked Wind-Carved Dune Terrain (zero per-frame noise calculations)
     const terrainUniforms = {
       uTime: { value: 0 },
       uSandColor: { value: CHAPTER_POSES[0].sand.clone() },
@@ -823,8 +743,7 @@ export const DuneDesertWorldStage = forwardRef<
       uSunDir: { value: CHAPTER_POSES[0].sunDir.clone() },
       uFogDensity: { value: CHAPTER_POSES[0].fogDensity },
     };
-    const terrainGeo = new THREE.PlaneGeometry(460, 460, 240, 240);
-    terrainGeo.rotateX(-Math.PI / 2);
+    const terrainGeo = createBakedDuneTerrainGeometry();
     const terrainMat = new THREE.ShaderMaterial({
       uniforms: terrainUniforms,
       vertexShader: TERRAIN_VERTEX,
@@ -846,7 +765,7 @@ export const DuneDesertWorldStage = forwardRef<
       terrainMat,
     ];
 
-    // 4. Sculpted Layered Sandstone Mesas & Canyon Spires (replaces rectangular boxes)
+    // 4. Sculpted Layered Sandstone Mesas & Canyon Spires
     const rockUniforms = {
       uHorizonColor: terrainUniforms.uHorizonColor,
       uSunColor: terrainUniforms.uSunColor,
@@ -862,11 +781,9 @@ export const DuneDesertWorldStage = forwardRef<
     disposableMats.push(rockMat);
 
     const rockFormations = [
-      // Western Desert Mesa Outcrops
       { x: -24, z: -24, topR: 3.4, botR: 11.5, h: 30, seed: 1.4, tiltZ: -0.09 },
       { x: -13, z: -31, topR: 2.1, botR: 8.2, h: 22, seed: 3.1, tiltZ: 0.08 },
       { x: -34, z: -33, topR: 4.0, botR: 12.8, h: 20, seed: 5.2, tiltZ: -0.05 },
-      // Eastern Canyon Spires
       { x: 54, z: -30, topR: 2.6, botR: 11.0, h: 31, seed: 7.8, tiltZ: 0.08 },
       { x: 35, z: -38, topR: 2.2, botR: 9.8, h: 26, seed: 9.4, tiltZ: -0.09 },
       { x: 46, z: -48, topR: 3.2, botR: 12.0, h: 21, seed: 11.1, tiltZ: 0.04 },
@@ -882,7 +799,7 @@ export const DuneDesertWorldStage = forwardRef<
       scene.add(rock);
     });
 
-    // 5. Realistic Soaring Desert Falcons (Lead Bird + 2 Distant Companion Birds)
+    // 5. Realistic Soaring Desert Falcons
     const birdBodyMat = new THREE.MeshStandardMaterial({
       color: 0x2d1e15,
       roughness: 0.58,
@@ -944,49 +861,11 @@ export const DuneDesertWorldStage = forwardRef<
     ];
     birds.forEach((b) => scene.add(b.rig.root));
 
-    // Warm desert directional light & cool shadow sky fill for sculpted birds
     const dirLight = new THREE.DirectionalLight(0xffe0a3, 2.4);
     dirLight.position.copy(CHAPTER_POSES[0].sunDir).multiplyScalar(120);
     scene.add(dirLight);
     const hemiLight = new THREE.HemisphereLight(0x88b4d8, 0x3b2416, 0.72);
     scene.add(hemiLight);
-
-    // 6. Volumetric Wind-Blown Desert Sand & Dust Particles
-    const particleCount = 2400;
-    const pPos = new Float32Array(particleCount * 3);
-    const pScale = new Float32Array(particleCount);
-    const pSeed = new Float32Array(particleCount);
-    for (let i = 0; i < particleCount; i++) {
-      const px = (Math.random() - 0.5) * 260;
-      const pz = (Math.random() - 0.5) * 260;
-      const groundY = sampleDuneHeight(px, pz);
-      pPos[i * 3] = px;
-      pPos[i * 3 + 1] = groundY + 0.6 + Math.pow(Math.random(), 1.6) * 28;
-      pPos[i * 3 + 2] = pz;
-      pScale[i] = 0.7 + Math.random() * 2.1;
-      pSeed[i] = Math.random();
-    }
-    const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    dustGeo.setAttribute('aScale', new THREE.BufferAttribute(pScale, 1));
-    dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(pSeed, 1));
-    disposableGeos.push(dustGeo);
-
-    const dustUniforms = {
-      uTime: { value: 0 },
-      uWindBoost: { value: 0 },
-    };
-    const dustMat = new THREE.ShaderMaterial({
-      uniforms: dustUniforms,
-      vertexShader: DUST_VERTEX,
-      fragmentShader: DUST_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    disposableMats.push(dustMat);
-    const dustPoints = new THREE.Points(dustGeo, dustMat);
-    scene.add(dustPoints);
 
     const scrollPosCurve = new THREE.CatmullRomCurve3(
       CHAPTER_POSES.map((p) => p.pos.clone())
@@ -1005,16 +884,19 @@ export const DuneDesertWorldStage = forwardRef<
     };
     window.addEventListener('resize', handleResize);
 
+    // Pre-allocated scratch vectors (zero per-frame heap allocations)
     const targetPos = new THREE.Vector3();
     const targetLook = new THREE.Vector3();
     const dampedPos = CHAPTER_POSES[0].pos.clone();
     const dampedLook = CHAPTER_POSES[0].lookAt.clone();
     const tmpSunDir = CHAPTER_POSES[0].sunDir.clone();
+    const tmpFwd = new THREE.Vector3();
     const tmpColorA = new THREE.Color();
     const tmpColorB = new THREE.Color();
+
+    let smoothedScroll = scrollProgressRef.current;
     let dampedFov = CHAPTER_POSES[0].fov;
     let dampedRoll = 0;
-    let windBoost = 0;
 
     const clock = new THREE.Clock();
     let rafId = 0;
@@ -1025,18 +907,24 @@ export const DuneDesertWorldStage = forwardRef<
       const elapsed = clock.elapsedTime;
       currentCamStateRef.current.clockTime = elapsed;
 
+      // Frame-rate-independent exponential smoothing scalars
+      const scrollLerp = reducedMotion ? 1 : 1 - Math.exp(-9.5 * dt);
+      const camLerp = reducedMotion ? 1 : 1 - Math.exp(-13.5 * dt);
+      const slowLerp = reducedMotion ? 1 : 1 - Math.exp(-5.0 * dt);
+
+      smoothedScroll += (scrollProgressRef.current - smoothedScroll) * scrollLerp;
+
       const visionTarget = visionRef.current.active ? 1 : 0;
       visionRef.current.amount +=
-        (visionTarget - visionRef.current.amount) * Math.min(1, dt * 6);
+        (visionTarget - visionRef.current.amount) * slowLerp;
 
       orbitNudgeRef.current.current +=
-        (orbitNudgeRef.current.target - orbitNudgeRef.current.current) *
-        Math.min(1, dt * 3.5);
+        (orbitNudgeRef.current.target - orbitNudgeRef.current.current) * slowLerp;
 
       const flight = flightRef.current;
       let envFloatIndex = Math.max(
         0,
-        Math.min(CHAPTER_POSES.length - 1, scrollProgressRef.current * (CHAPTER_POSES.length - 1))
+        Math.min(CHAPTER_POSES.length - 1, smoothedScroll * (CHAPTER_POSES.length - 1))
       );
 
       if (flight.active) {
@@ -1066,12 +954,11 @@ export const DuneDesertWorldStage = forwardRef<
         const arcIntensity = Math.sin(t * Math.PI);
         const desiredFov = flight.startFov * (1 - t) + endPose.fov * t + arcIntensity * 14;
         const desiredRoll = reducedMotion ? 0 : arcIntensity * 0.14 * flight.rollSign;
-        windBoost = arcIntensity * 2.5;
 
         dampedPos.copy(targetPos);
         dampedLook.copy(targetLook);
-        dampedFov += (desiredFov - dampedFov) * 0.25;
-        dampedRoll += (desiredRoll - dampedRoll) * 0.2;
+        dampedFov += (desiredFov - dampedFov) * camLerp;
+        dampedRoll += (desiredRoll - dampedRoll) * camLerp;
 
         envFloatIndex = THREE.MathUtils.lerp(envFloatIndex, flight.endIndex, t);
 
@@ -1081,23 +968,25 @@ export const DuneDesertWorldStage = forwardRef<
         }
         if (rawT >= 1) {
           flight.active = false;
+          smoothedScroll = flight.endIndex / (CHAPTER_POSES.length - 1);
           flight.onComplete?.();
         }
       } else {
-        const u = Math.max(0, Math.min(1, scrollProgressRef.current));
+        const u = Math.max(0, Math.min(1, smoothedScroll));
         scrollPosCurve.getPoint(u, targetPos);
         scrollLookCurve.getPoint(u, targetLook);
 
         if (!reducedMotion) {
-          targetPos.x += pointerOffsetRef.current.x * 2.4 + Math.sin(orbitNudgeRef.current.current) * 6.0;
-          targetPos.y += pointerOffsetRef.current.y * -1.4;
-          targetLook.x += Math.sin(orbitNudgeRef.current.current) * 4.0;
+          const nudgeSin = Math.sin(orbitNudgeRef.current.current);
+          targetPos.x += pointerOffsetRef.current.x * 2.1 + nudgeSin * 5.5;
+          targetPos.y += pointerOffsetRef.current.y * -1.2;
+          targetLook.x += nudgeSin * 3.8;
         }
 
         const vAmt = visionRef.current.amount;
         if (vAmt > 0.001) {
-          const fwd = targetLook.clone().sub(targetPos).normalize();
-          targetPos.addScaledVector(fwd, vAmt * 18);
+          tmpFwd.copy(targetLook).sub(targetPos).normalize();
+          targetPos.addScaledVector(tmpFwd, vAmt * 18);
           targetPos.y -= vAmt * 3.5;
         }
 
@@ -1108,12 +997,10 @@ export const DuneDesertWorldStage = forwardRef<
           THREE.MathUtils.lerp(CHAPTER_POSES[idxA].fov, CHAPTER_POSES[idxB].fov, frac) +
           vAmt * 8;
 
-        const dampFactor = reducedMotion ? 1 : Math.min(1, dt * 4.5);
-        dampedPos.lerp(targetPos, dampFactor);
-        dampedLook.lerp(targetLook, dampFactor);
-        dampedFov += (desiredFov - dampedFov) * dampFactor;
-        dampedRoll += (0 - dampedRoll) * dampFactor;
-        windBoost += (vAmt * 1.4 - windBoost) * Math.min(1, dt * 4.0);
+        dampedPos.lerp(targetPos, camLerp);
+        dampedLook.lerp(targetLook, camLerp);
+        dampedFov += (desiredFov - dampedFov) * camLerp;
+        dampedRoll += (0 - dampedRoll) * camLerp;
       }
 
       camera.position.copy(dampedPos);
@@ -1121,7 +1008,7 @@ export const DuneDesertWorldStage = forwardRef<
       if (Math.abs(dampedRoll) > 0.0005) {
         camera.rotateZ(dampedRoll);
       }
-      if (Math.abs(camera.fov - dampedFov) > 0.02) {
+      if (Math.abs(camera.fov - dampedFov) > 0.06) {
         camera.fov = dampedFov;
         camera.updateProjectionMatrix();
       }
@@ -1187,9 +1074,9 @@ export const DuneDesertWorldStage = forwardRef<
       moonCoreMesh.scale.setScalar(Math.max(0.01, eclipseAmt));
       moonCoreMat.opacity = eclipseAmt > 0.3 ? (eclipseAmt - 0.3) * 1.35 : 0;
 
-      // Natural soaring & wingbeat cycle for realistic desert falcons
       if (!reducedMotion) {
-        birds.forEach((b) => {
+        for (let bi = 0; bi < birds.length; bi++) {
+          const b = birds[bi];
           const theta = elapsed * b.speed + b.phaseOffset;
           const bx = b.centerX + Math.sin(theta) * b.radiusX;
           const bz = b.centerZ + Math.cos(theta) * b.radiusZ;
@@ -1199,34 +1086,28 @@ export const DuneDesertWorldStage = forwardRef<
           const vz = -Math.sin(theta) * b.radiusZ * b.speed;
           b.rig.root.position.set(bx, by, bz);
           b.rig.root.rotation.y = Math.atan2(vx, vz);
-          // Bank smoothly into the turn
           b.rig.root.rotation.z = -0.22 * Math.cos(theta);
           b.rig.root.rotation.x = Math.cos(theta * 2.0) * -0.06;
 
-          // Alternating natural glide (most of cycle) and 3-4 graceful wingbeats
           const cycle = (elapsed + b.phaseOffset * 2.0) % 6.5;
-          const flapEnv =
-            cycle < 2.2
-              ? Math.sin((cycle / 2.2) * Math.PI)
-              : 0;
+          const flapEnv = cycle < 2.2 ? Math.sin((cycle / 2.2) * Math.PI) : 0;
           const flapWave = Math.sin(elapsed * 8.5 + b.phaseOffset * 3.0);
           const innerAngle = 0.08 + flapEnv * flapWave * 0.42;
-          const outerLag = -0.06 + flapEnv * Math.sin(elapsed * 8.5 - 0.65 + b.phaseOffset * 3.0) * 0.48;
+          const outerLag =
+            -0.06 + flapEnv * Math.sin(elapsed * 8.5 - 0.65 + b.phaseOffset * 3.0) * 0.48;
 
           b.rig.leftInner.rotation.z = -innerAngle;
           b.rig.rightInner.rotation.z = innerAngle;
           b.rig.leftOuter.rotation.z = -outerLag;
           b.rig.rightOuter.rotation.z = outerLag;
           b.rig.tail.rotation.x = Math.sin(elapsed * 1.4) * 0.06;
-        });
+        }
       }
 
       const animT = reducedMotion ? 0 : elapsed;
       skyUniforms.uTime.value = animT;
       terrainUniforms.uTime.value = animT;
       eclipseUniforms.uTime.value = animT;
-      dustUniforms.uTime.value = animT;
-      dustUniforms.uWindBoost.value = windBoost;
 
       renderer.render(scene, camera);
     };
@@ -1262,19 +1143,8 @@ export const DuneDesertWorldStage = forwardRef<
 
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
 
-      {!reducedMotion && (
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `radial-gradient(520px circle at ${pointerViewport.x}% ${pointerViewport.y}%, rgba(217, 155, 78, 0.11), transparent 72%)`,
-          }}
-        />
-      )}
-
       <div className="absolute inset-0 bg-gradient-to-t from-[#0A0807]/68 via-transparent to-[#0A0807]/42" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#0A0807]/58 via-[#0A0807]/14 to-transparent" />
-
-      <div className="film-grain absolute inset-0 opacity-45" />
     </div>
   );
 });

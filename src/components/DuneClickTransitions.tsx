@@ -103,25 +103,23 @@ export function DuneClickTransitions({
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-50 invisible overflow-hidden"
     >
-      {/* Translucent wind-swept spice haze bands (never blocks 3D desert view) */}
       <div
         ref={streak1Ref}
-        className="absolute inset-y-0 left-0 w-[90vw] bg-gradient-to-r from-transparent via-[#D99B4E]/18 to-transparent blur-3xl opacity-0"
+        className="absolute inset-y-0 left-0 w-[90vw] bg-[radial-gradient(ellipse_at_center,rgba(217,155,78,0.16),transparent_68%)] opacity-0"
       />
       <div
         ref={streak2Ref}
-        className="absolute inset-y-0 left-0 w-[85vw] bg-gradient-to-r from-transparent via-[#4B9CD3]/12 to-transparent blur-3xl opacity-0"
+        className="absolute inset-y-0 left-0 w-[85vw] bg-[radial-gradient(ellipse_at_center,rgba(75,156,211,0.1),transparent_68%)] opacity-0"
       />
 
-      {/* Soft orbital halo ring */}
       <div
         ref={flareRef}
         className="absolute inset-0 flex items-center justify-center opacity-0"
       >
         <div
-          className="h-[64vmin] w-[64vmin] rounded-full opacity-35 blur-2xl"
+          className="h-[64vmin] w-[64vmin] rounded-full opacity-35"
           style={{
-            background: `radial-gradient(circle, transparent 54%, ${accentHex} 66%, transparent 78%)`,
+            background: `radial-gradient(circle, transparent 48%, ${accentHex} 66%, transparent 80%)`,
           }}
         />
       </div>
