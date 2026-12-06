@@ -1,25 +1,27 @@
 {
   "name": "Hasan Mohammed",
-  "role": "Software Developer",
-  "heroEyebrow": "Software Developer · Full-Stack & Interactive Web",
+  "role": "Full-Stack Software Developer",
+  "heroEyebrow": "Full-Stack Developer · SaaS · AI Integration",
   "heroTitleTop": "HASAN",
   "heroTitleBottom": "Mohammed",
-  "heroSubtitle": "Building resilient full-stack web applications, responsive user interfaces, and applied AI tools with clarity and precision.",
-  "ctaLabel": "Explore About Me",
+  "heroSubtitle": "Engineering scalable web applications, intelligent platforms, and business solutions through modern frontend technologies, robust backend architecture, and practical AI integration.",
+  "ctaLabel": "Explore My Work",
   "photo": "/images/profile/hasan-portrait.jpg",
-  "photoAlt": "Portrait of Hasan Mohammed bathed in warm architectural sunlight",
-  "location": "Baghdad · Worldwide Remote",
-  "availability": "Available for product engineering & creative web collaborations",
-  "headline": "Software architecture built with clarity, depth, and lasting craft.",
+  "photoAlt": "Portrait of Hasan Mohammed",
+  "location": "Iraq",
+  "availability": "Open to international opportunities, relocation, and software engineering collaborations",
+  "headline": "Turning complex ideas into scalable software products.",
   "biography": [
-    "I am Hasan Mohammed, a Software Developer focused on crafting expressive frontend interfaces, dependable backend services, and intelligent web systems.",
-    "From typed TypeScript components to scalable APIs and database design, I transform complex product goals into fast, intuitive, and maintainable software."
+    "I'm Hasan Mohammed, a Full-Stack Software Developer with a Bachelor's degree in Computer Science and hands-on experience building real-world web applications, SaaS platforms, e-commerce solutions, and enterprise management systems.",
+    "My primary stack includes React.js, Next.js, TypeScript, Tailwind CSS, NestJS, and PostgreSQL. I've built products ranging from recruitment platforms like Taeen.iq to AI-powered application automation platforms like Ausbildung Studio, combining thoughtful frontend engineering with dependable backend systems.",
+    "I enjoy solving practical engineering problems, integrating APIs and AI capabilities, designing maintainable architectures, and turning business requirements into functional digital products."
   ],
   "focusAreas": [
-    "Full-Stack Engineering",
-    "Interactive Web Interfaces",
-    "API & Data Architecture",
-    "Applied Gemini AI"
+    "Full-Stack Web Development",
+    "SaaS & Platform Engineering",
+    "Backend Architecture & API Development",
+    "AI Integration & Automation",
+    "Database Design & Management"
   ],
-  "editorialNote": "Great software disappears behind effortless speed, clean structure, and thoughtful detail."
+  "editorialNote": "I believe great software is built by combining sound engineering decisions, practical problem-solving, and attention to detail."
 }

@@ -37,7 +37,7 @@
       "items": [
         "PostgreSQL",
         "Firebase",
-        "MongoDB"
+        "Supabase"
       ]
     },
     {
@@ -48,7 +48,6 @@
       "items": [
         "Git",
         "GitHub",
-        "Docker",
         "Postman"
       ]
     },
