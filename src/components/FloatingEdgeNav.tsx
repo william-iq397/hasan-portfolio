@@ -74,14 +74,6 @@ export function FloatingEdgeNav({
                 {scene.roman}
               </span>
 
-              <span
-                aria-hidden="true"
-                className={`h-2.5 w-2.5 rounded-full transition-all duration-300 ${
-                  isActive
-                    ? 'scale-125 bg-[#D99B4E] shadow-[0_0_16px_4px_rgba(217,155,78,0.8)]'
-                    : 'bg-[#EAE0D0]/30 group-hover:scale-125 group-hover:bg-[#D99B4E] group-hover:shadow-[0_0_12px_2px_rgba(217,155,78,0.6)]'
-                }`}
-              />
             </button>
           );
         })}
@@ -111,14 +103,6 @@ export function FloatingEdgeNav({
               >
                 {scene.roman}
               </span>
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full transition-all ${
-                  isActive
-                    ? 'scale-125 bg-[#D99B4E] shadow-[0_0_10px_2px_rgba(217,155,78,0.8)]'
-                    : 'bg-[#EAE0D0]/30'
-                }`}
-              />
             </button>
           );
         })}
